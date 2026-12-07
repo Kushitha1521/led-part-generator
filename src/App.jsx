@@ -37,7 +37,6 @@ const parameters = [
     label: "Fixed Part",
     description: "Controller connection",
     options: [
-      { label: "USB", value: "USB" },
       { label: "USBC", value: "USBC" },
     ],
   },
@@ -158,7 +157,7 @@ const lengthParameters = [
 ];
 
 const initialValues = {
-  fixedPart: "USB",
+  fixedPart: "USBC",
   guides: "01",
   button: "R",
   led01Color: "G",
@@ -2162,4 +2161,3 @@ function App() {
 }
 
 export default App;
-g
