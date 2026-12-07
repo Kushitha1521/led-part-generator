@@ -20,6 +20,16 @@ import {
 // PARAMETER CONFIGURATION
 // --------------------------------------------------
 
+const guideTypeOptions = [
+  { label: "Woven Piping - Yellow", value: "WY" },
+  { label: "Woven Piping - Red", value: "WR" },
+  { label: "Braided Tubing - Blue", value: "BB" },
+  { label: "Braided Tubing - Orange", value: "BO" },
+  { label: "Woven Piping - White", value: "WW" },
+  { label: "Woven Piping - Orange", value: "WO" },
+  { label: "Naked Cable", value: "NC" },
+];
+
 const parameters = [
   {
     id: "fixedPart",
@@ -90,24 +100,14 @@ const parameters = [
     number: "07",
     label: "LED01 Light Guide Type",
     description: "Select the construction for LED01 light guide",
-    options: [
-      { label: "Woven piping - Yellow", value: "Y" },
-      { label: "Woven piping - Red", value: "R" },
-      { label: "Braided Tubing", value: "B" },
-      { label: "Naked Cable", value: "N" },
-    ],
+    options: guideTypeOptions,
   },
   {
     id: "led02GuideType",
     number: "08",
     label: "LED02 Light Guide Type",
     description: "Select the construction for LED02 light guide",
-    options: [
-      { label: "Woven piping - Yellow", value: "Y" },
-      { label: "Woven piping - Red", value: "R" },
-      { label: "Braided Tubing", value: "B" },
-      { label: "Naked Cable", value: "N" },
-    ],
+    options: guideTypeOptions,
   },
 ];
 
@@ -164,8 +164,8 @@ const initialValues = {
 
   tubeSize: "2",
 
-  led01GuideType: "Y",
-  led02GuideType: "Y",
+  led01GuideType: "WY",
+  led02GuideType: "WY",
 
   led01Wire: "150",
   led02Wire: "180",
@@ -188,10 +188,13 @@ const colorNames = {
 };
 
 const guideTypeNames = {
-  Y: "Woven piping - Yellow",
-  R: "Woven piping - Red",
-  B: "Braided Tubing",
-  N: "Naked Cable",
+  WY: "Woven Piping - Yellow",
+  WR: "Woven Piping - Red",
+  BB: "Braided Tubing - Blue",
+  BO: "Braided Tubing - Orange",
+  WW: "Woven Piping - White",
+  WO: "Woven Piping - Orange",
+  NC: "Naked Cable",
 };
 
 const buttonNames = {
@@ -252,8 +255,8 @@ function generatePartNumber(values) {
 
     withoutLed ? "X" : values.tubeSize,
 
-    withoutLed ? "X" : values.led01GuideType,
-    withoutLed || singleGuide ? "X" : values.led02GuideType,
+    withoutLed ? "XX" : values.led01GuideType,
+    withoutLed || singleGuide ? "XX" : values.led02GuideType,
 
     // Parameter 09: LED01 Wire Length
     formatNumber(values.led01Wire, 4),
@@ -286,7 +289,7 @@ function decodePartNumber(partNumber) {
   const code = partNumber.trim().toUpperCase();
 
   const pattern =
-    /^USB(01|02|03|04)(R|S|N)(R|B|W|G|X)(R|B|W|G|X)(2|3|X)(Y|R|B|N|X)(Y|R|B|N|X)(\d{4})(\d{4}|XXXX)(\d{4}|XXXX)(\d{4}|XXXX)(\d{4})$/;
+    /^USB(01|02|03|04)(R|S|N)(R|B|W|G|X)(R|B|W|G|X)(2|3|X)(WY|WR|BB|BO|WW|WO|NC|XX)(WY|WR|BB|BO|WW|WO|NC|XX)(\d{4})(\d{4}|XXXX)(\d{4}|XXXX)(\d{4}|XXXX)(\d{4})$/;
 
   const match = code.match(pattern);
 
@@ -294,7 +297,7 @@ function decodePartNumber(partNumber) {
     return {
       success: false,
       message:
-        "Invalid part number. Please enter a valid 31-character code.",
+        "Invalid part number. Please enter a valid 33-character code.",
     };
   }
 
@@ -323,8 +326,8 @@ function decodePartNumber(partNumber) {
       led01Color !== "X" ||
       led02Color !== "X" ||
       tubeSize !== "X" ||
-      led01GuideType !== "X" ||
-      led02GuideType !== "X" ||
+      led01GuideType !== "XX" ||
+      led02GuideType !== "XX" ||
       led01LightguideLength !== "XXXX" ||
       led02LightguideLength !== "XXXX"
     ) {
@@ -338,7 +341,7 @@ function decodePartNumber(partNumber) {
     if (
       led01Color === "X" ||
       tubeSize === "X" ||
-      led01GuideType === "X" ||
+      led01GuideType === "XX" ||
       led01LightguideLength === "XXXX"
     ) {
       return {
@@ -353,7 +356,7 @@ function decodePartNumber(partNumber) {
   if (singleGuide) {
     if (
       led02Color !== "X" ||
-      led02GuideType !== "X" ||
+      led02GuideType !== "XX" ||
       led02Wire !== "XXXX" ||
       led02LightguideLength !== "XXXX"
     ) {
@@ -378,7 +381,7 @@ function decodePartNumber(partNumber) {
     if (!withoutLed) {
       if (
         led02Color === "X" ||
-        led02GuideType === "X" ||
+        led02GuideType === "XX" ||
         led02LightguideLength === "XXXX"
       ) {
         return {
@@ -519,13 +522,16 @@ function LiveAssemblyGraphic({ values, diagramRef }) {
   const led02 = ledColors[values.led02Color] || "#94a3b8";
 
   const guideImages = {
-    Y: "/images/woven-piping-yellow.jpeg",
-    R: "/images/woven-piping-red.jpeg",
-    B: "/images/braided-tubing-blue.jpeg",
+    WY: "/images/woven-piping-yellow.jpeg",
+    WR: "/images/woven-piping-red.jpeg",
+    BB: "/images/braided-tubing-blue.jpeg",
+    BO: "/images/braided-tubing-orange.jpeg",
+    WW: "/images/woven-piping-white.jpeg",
+    WO: "/images/woven-piping-orange.jpeg",
   };
 
   const renderGuide = (guideType, ledColor, y, index) => {
-    if (guideType === "N") {
+    if (guideType === "NC") {
       return (
         <g key={`guide-${index}`}>
           <path
@@ -851,7 +857,7 @@ function LiveAssemblyGraphic({ values, diagramRef }) {
             )}
 
             {!hasButton && (
-              <text x="710" y="405">
+              <text x="660" y="425">
                 No push button
               </text>
             )}
@@ -1224,15 +1230,16 @@ function App() {
           );
         }
       }
+
       // Push Button Wire dimension.
-if (hasButton) {
-  drawDimension(
-    330,
-    710,
-    240,
-    `Push Button Wire: ${formatNumber(config.buttonWire)} mm`
-  );
-}
+      if (hasButton) {
+        drawDimension(
+          330,
+          710,
+          240,
+          `Push Button Wire: ${formatNumber(config.buttonWire)} mm`
+        );
+      }
 
       // Configuration details.
       let detailsY = imageY + imageHeight + 13;
@@ -1251,7 +1258,7 @@ if (hasButton) {
           : colorNames[color] || "Unknown";
 
       const guideDescription = (type) =>
-        type === "X"
+        type === "XX"
           ? "Not applicable"
           : guideTypeNames[type] || "Unknown";
 
@@ -1278,13 +1285,13 @@ if (hasButton) {
 
         [
           "LED01 Light Guide Type",
-          guideDescription(noLed ? "X" : config.led01GuideType),
+          guideDescription(noLed ? "XX" : config.led01GuideType),
         ],
 
         [
           "LED02 Light Guide Type",
           guideDescription(
-            noLed || singleGuide ? "X" : config.led02GuideType
+            noLed || singleGuide ? "XX" : config.led02GuideType
           ),
         ],
 
@@ -1405,14 +1412,18 @@ if (hasButton) {
         "led02GuideType",
       ].includes(parameter.id)
     ) {
-      return "X (Not applicable)";
+      return parameter.id.includes("GuideType")
+        ? "XX (Not applicable)"
+        : "X (Not applicable)";
     }
 
     if (
       singleGuide &&
       ["led02Color", "led02GuideType"].includes(parameter.id)
     ) {
-      return "X (Not applicable)";
+      return parameter.id === "led02GuideType"
+        ? "XX (Not applicable)"
+        : "X (Not applicable)";
     }
 
     const selected = parameter.options.find(
@@ -1655,6 +1666,10 @@ if (hasButton) {
                   (noLedGuides && isLedParameter) ||
                   (singleGuide && isLed02Parameter);
 
+                const placeholderValue = parameter.id.includes("GuideType")
+                  ? "XX"
+                  : "X";
+
                 return (
                   <div key={parameter.id}>
                     <label
@@ -1671,7 +1686,11 @@ if (hasButton) {
                     <div className="relative">
                       <select
                         id={parameter.id}
-                        value={isDisabled ? "X" : values[parameter.id]}
+                        value={
+                          isDisabled
+                            ? placeholderValue
+                            : values[parameter.id]
+                        }
                         disabled={isDisabled}
                         onChange={(event) =>
                           updateValue(parameter.id, event.target.value)
@@ -1683,7 +1702,9 @@ if (hasButton) {
                         }`}
                       >
                         {isDisabled ? (
-                          <option value="X">X — Not applicable</option>
+                          <option value={placeholderValue}>
+                            {placeholderValue} — Not applicable
+                          </option>
                         ) : (
                           parameter.options.map((option) => (
                             <option key={option.value} value={option.value}>
@@ -1704,8 +1725,8 @@ if (hasButton) {
                     <p className="mt-2 text-[11px] text-slate-400">
                       {isDisabled
                         ? noLedGuides
-                          ? "Disabled — no LED connected (X)"
-                          : "Disabled — only one guide selected (X)"
+                          ? "Disabled — no LED connected (not applicable)"
+                          : "Disabled — only one guide selected (not applicable)"
                         : parameter.description}
                     </p>
                   </div>
@@ -1947,7 +1968,7 @@ if (hasButton) {
             </div>
 
             <span className="w-fit rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700">
-              31 Character Format
+              33 Character Format
             </span>
           </div>
 
@@ -1957,7 +1978,7 @@ if (hasButton) {
             <input
               type="text"
               value={decodeInput}
-              maxLength={31}
+              maxLength={33}
               onChange={(event) => {
                 setDecodeInput(event.target.value.toUpperCase());
                 setDecodeMessage("");
@@ -1969,7 +1990,7 @@ if (hasButton) {
                   handleDecode();
                 }
               }}
-              placeholder="Enter a 31-character part number"
+              placeholder="Enter a 33-character part number"
               className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 font-mono text-sm uppercase outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
             />
 
@@ -2086,16 +2107,16 @@ if (hasButton) {
                   {
                     label: "LED01 Light Guide Type",
                     value:
-                      decodedValues.led01GuideType === "X"
-                        ? "X (Not applicable)"
-                        : guideTypeNames[decodedValues.led01GuideType],
+                      decodedValues.led01GuideType === "XX"
+                        ? "XX (Not applicable)"
+                        : `${guideTypeNames[decodedValues.led01GuideType]} (${decodedValues.led01GuideType})`,
                   },
                   {
                     label: "LED02 Light Guide Type",
                     value:
-                      decodedValues.led02GuideType === "X"
-                        ? "X (Not applicable)"
-                        : guideTypeNames[decodedValues.led02GuideType],
+                      decodedValues.led02GuideType === "XX"
+                        ? "XX (Not applicable)"
+                        : `${guideTypeNames[decodedValues.led02GuideType]} (${decodedValues.led02GuideType})`,
                   },
                   {
                     label: "LED01 Wire Length",
