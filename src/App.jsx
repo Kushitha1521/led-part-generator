@@ -36,7 +36,10 @@ const parameters = [
     number: "01",
     label: "Fixed Part",
     description: "Controller connection",
-    options: [{ label: "USB", value: "USB" }],
+    options: [
+      { label: "USB", value: "USB" },
+      { label: "USBC", value: "USBC" },
+    ],
   },
   {
     id: "guides",
@@ -158,21 +161,15 @@ const initialValues = {
   fixedPart: "USB",
   guides: "01",
   button: "R",
-
   led01Color: "G",
   led02Color: "G",
-
   tubeSize: "2",
-
   led01GuideType: "WY",
   led02GuideType: "WY",
-
   led01Wire: "150",
   led02Wire: "180",
-
   led01LightguideLength: "380",
   led02LightguideLength: "420",
-
   buttonWire: "260",
 };
 
@@ -245,7 +242,6 @@ function generatePartNumber(values) {
       : formatNumber(values.buttonWire, 4);
 
   return [
-    // Parameters 01–08
     values.fixedPart,
     values.guides,
     values.button,
@@ -258,25 +254,20 @@ function generatePartNumber(values) {
     withoutLed ? "XX" : values.led01GuideType,
     withoutLed || singleGuide ? "XX" : values.led02GuideType,
 
-    // Parameter 09: LED01 Wire Length
     formatNumber(values.led01Wire, 4),
 
-    // Parameter 10: LED02 Wire Length
     singleGuide
       ? "XXXX"
       : formatNumber(values.led02Wire, 4),
 
-    // Parameter 11: LED01 Light Guide Length
     withoutLed
       ? "XXXX"
       : formatNumber(values.led01LightguideLength, 4),
 
-    // Parameter 12: LED02 Light Guide Length
     withoutLed || singleGuide
       ? "XXXX"
       : formatNumber(values.led02LightguideLength, 4),
 
-    // Parameter 13: Push Button Wire Length
     buttonWire,
   ].join("");
 }
@@ -288,8 +279,11 @@ function generatePartNumber(values) {
 function decodePartNumber(partNumber) {
   const code = partNumber.trim().toUpperCase();
 
+  // USB = 33 characters
+  // USBC = 34 characters
+  // USBC is placed first so the longer prefix is matched correctly.
   const pattern =
-    /^USB(01|02|03|04)(R|S|N)(R|B|W|G|X)(R|B|W|G|X)(2|3|X)(WY|WR|BB|BO|WW|WO|NC|XX)(WY|WR|BB|BO|WW|WO|NC|XX)(\d{4})(\d{4}|XXXX)(\d{4}|XXXX)(\d{4}|XXXX)(\d{4})$/;
+    /^(USBC|USB)(01|02|03|04)(R|S|N)(R|B|W|G|X)(R|B|W|G|X)(2|3|X)(WY|WR|BB|BO|WW|WO|NC|XX)(WY|WR|BB|BO|WW|WO|NC|XX)(\d{4})(\d{4}|XXXX)(\d{4}|XXXX)(\d{4}|XXXX)(\d{4})$/;
 
   const match = code.match(pattern);
 
@@ -297,12 +291,13 @@ function decodePartNumber(partNumber) {
     return {
       success: false,
       message:
-        "Invalid part number. Please enter a valid 33-character code.",
+        "Invalid part number. Enter a valid 33-character USB or 34-character USBC code.",
     };
   }
 
   const [
     ,
+    fixedPart,
     guides,
     button,
     led01Color,
@@ -346,8 +341,7 @@ function decodePartNumber(partNumber) {
     ) {
       return {
         success: false,
-        message:
-          "Select valid LED01 and light-guide specifications.",
+        message: "Select valid LED01 and light-guide specifications.",
       };
     }
   }
@@ -373,8 +367,7 @@ function decodePartNumber(partNumber) {
     if (led02Wire === "XXXX") {
       return {
         success: false,
-        message:
-          "Two-guide configurations require an LED02 wire length.",
+        message: "Two-guide configurations require an LED02 wire length.",
       };
     }
 
@@ -405,24 +398,18 @@ function decodePartNumber(partNumber) {
   return {
     success: true,
     values: {
-      fixedPart: "USB",
+      fixedPart,
       guides,
       button,
-
       led01Color,
       led02Color,
-
       tubeSize,
-
       led01GuideType,
       led02GuideType,
-
       led01Wire,
       led02Wire,
-
       led01LightguideLength,
       led02LightguideLength,
-
       buttonWire,
     },
     message: "Part number decoded successfully.",
@@ -957,6 +944,7 @@ function App() {
 
     setCopied(false);
     setDecodeMessage("");
+    setDecodedValues(null);
   };
 
   // --------------------------------------------------
@@ -1029,11 +1017,7 @@ function App() {
       // Clone SVG.
       const svgClone = diagramRef.current.cloneNode(true);
 
-      svgClone.setAttribute(
-        "xmlns",
-        "http://www.w3.org/2000/svg"
-      );
-
+      svgClone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
       svgClone.setAttribute("width", "1000");
       svgClone.setAttribute("height", "460");
       svgClone.setAttribute("viewBox", "0 0 1000 460");
@@ -1090,13 +1074,7 @@ function App() {
       context.fillStyle = "#d1e8ec";
       context.fillRect(0, 0, canvas.width, canvas.height);
 
-      context.drawImage(
-        image,
-        0,
-        0,
-        canvas.width,
-        canvas.height
-      );
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
 
       const imageData = canvas.toDataURL("image/png");
 
@@ -1125,11 +1103,7 @@ function App() {
       pdf.setFontSize(19);
       pdf.setTextColor(15, 35, 65);
 
-      pdf.text(
-        "LED Controller Specification",
-        margin,
-        16
-      );
+      pdf.text("LED Controller Specification", margin, 16);
 
       pdf.setFont("helvetica", "normal");
       pdf.setFontSize(9);
@@ -1212,7 +1186,7 @@ function App() {
         );
       }
 
-      // LED01 and LED02 light guide dimensions.
+      // Light guide dimensions.
       if (!noLed) {
         drawDimension(
           660,
@@ -1253,9 +1227,7 @@ function App() {
       detailsY += 8;
 
       const colorDescription = (color) =>
-        color === "X"
-          ? "No LED"
-          : colorNames[color] || "Unknown";
+        color === "X" ? "No LED" : colorNames[color] || "Unknown";
 
       const guideDescription = (type) =>
         type === "XX"
@@ -1263,6 +1235,7 @@ function App() {
           : guideTypeNames[type] || "Unknown";
 
       const details = [
+        ["Fixed Part", config.fixedPart],
         ["Number of Guides", guideCountNames[config.guides]],
         ["Push Button Type", buttonNames[config.button]],
 
@@ -1295,10 +1268,7 @@ function App() {
           ),
         ],
 
-        [
-          "LED01 Wire Length",
-          `${formatNumber(config.led01Wire)} mm`,
-        ],
+        ["LED01 Wire Length", `${formatNumber(config.led01Wire)} mm`],
 
         [
           "LED02 Wire Length",
@@ -1445,14 +1415,9 @@ function App() {
 
       const notApplicable =
         (parameter.id === "led02Wire" && singleGuide) ||
-        (
-          parameter.id === "led01LightguideLength" &&
-          noLed
-        ) ||
-        (
-          parameter.id === "led02LightguideLength" &&
-          (noLed || singleGuide)
-        );
+        (parameter.id === "led01LightguideLength" && noLed) ||
+        (parameter.id === "led02LightguideLength" &&
+          (noLed || singleGuide));
 
       return {
         label: parameter.label,
@@ -1471,7 +1436,6 @@ function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
-
       {/* HEADER */}
 
       <header className="border-b border-slate-200 bg-white">
@@ -1503,7 +1467,6 @@ function App() {
       </header>
 
       <main className="mx-auto max-w-7xl px-4 pb-10 sm:px-6 lg:px-8">
-
         {/* HERO BANNER */}
 
         <section className="py-6 sm:py-8">
@@ -1618,7 +1581,6 @@ function App() {
         {/* MAIN GRID */}
 
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.65fr_1fr]">
-
           {/* CONFIGURATION PANEL */}
 
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
@@ -1902,9 +1864,7 @@ function App() {
                 Configuration Summary
               </h4>
 
-              <span className="text-xs text-slate-400">
-                13 Items
-              </span>
+              <span className="text-xs text-slate-400">13 Items</span>
             </div>
 
             <div className="space-y-3.5">
@@ -1942,10 +1902,7 @@ function App() {
 
         {/* LIVE ASSEMBLY GRAPHIC */}
 
-        <LiveAssemblyGraphic
-          values={values}
-          diagramRef={diagramRef}
-        />
+        <LiveAssemblyGraphic values={values} diagramRef={diagramRef} />
 
         {/* PART NUMBER DECODER */}
 
@@ -1968,7 +1925,7 @@ function App() {
             </div>
 
             <span className="w-fit rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700">
-              33 Character Format
+              33 / 34 Character Format
             </span>
           </div>
 
@@ -1978,7 +1935,7 @@ function App() {
             <input
               type="text"
               value={decodeInput}
-              maxLength={33}
+              maxLength={34}
               onChange={(event) => {
                 setDecodeInput(event.target.value.toUpperCase());
                 setDecodeMessage("");
@@ -1990,7 +1947,7 @@ function App() {
                   handleDecode();
                 }
               }}
-              placeholder="Enter a 33-character part number"
+              placeholder="Enter a 33-character USB or 34-character USBC part number"
               className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 font-mono text-sm uppercase outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
             />
 
@@ -2061,10 +2018,12 @@ function App() {
                   <button
                     onClick={() => downloadControllerPDF(decodedValues)}
                     disabled={pdfLoading}
-                    className="flex items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-xs font-semibold text-blue-950 transition hover:bg-blue-100 disabled:opacity-60"
+                    className="flex items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-xs font-semibold text-blue-950 transition hover:bg-blue-100 disabled:cursor-wait disabled:opacity-60"
                   >
                     <Download size={14} />
-                    {pdfLoading ? "Generating..." : "Download PDF"}
+                    {pdfLoading
+                      ? "Generating..."
+                      : "Download Decoded PDF"}
                   </button>
                 </div>
               </div>
@@ -2203,3 +2162,4 @@ function App() {
 }
 
 export default App;
+g
